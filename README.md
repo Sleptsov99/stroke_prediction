@@ -103,15 +103,9 @@ Optuna (100 trials, CV=5 с SMOTE внутри фолдов)
 ```bash
 pip install pandas scikit-learn imbalanced-learn lightgbm optuna mlflow matplotlib
 ```
-
-Положи датасет в `data/`:
-```
-data/healthcare-dataset-stroke-data.csv
-```
-
 ```bash
-python train.py      # обучение (~5 мин)
-python evaluate.py   # графики в results/
+python train.py      # обучение
+python evaluate.py   # графики
 ```
 
 Просмотр экспериментов в MLflow:
