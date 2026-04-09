@@ -11,7 +11,7 @@ import config
 from preprocess import load_and_preprocess
 
 
-def plot_roc_curve(model, X_test, y_test):
+def plot_roc_curve(model, X_test, y_test, threshold):
     proba = model.predict_proba(X_test)[:, 1]
     fpr, tpr, _ = roc_curve(y_test, proba)
     roc_auc = auc(fpr, tpr)
@@ -29,14 +29,15 @@ def plot_roc_curve(model, X_test, y_test):
     print(f"ROC-AUC: {roc_auc:.4f}")
 
 
-def plot_confusion_matrix(model, X_test, y_test):
-    pred = model.predict(X_test)
+def plot_confusion_matrix(model, X_test, y_test, threshold):
+    proba = model.predict_proba(X_test)[:, 1]
+    pred  = (proba >= threshold).astype(int)
     cm   = confusion_matrix(y_test, pred)
     disp = ConfusionMatrixDisplay(confusion_matrix=cm, display_labels=["no stroke", "stroke"])
 
     fig, ax = plt.subplots(figsize=(5, 4))
     disp.plot(ax=ax, colorbar=False, cmap="Blues")
-    plt.title("Confusion Matrix")
+    plt.title(f"Confusion Matrix (threshold={threshold})")
     plt.tight_layout()
     plt.savefig(os.path.join(config.RESULTS_DIR, "confusion_matrix.png"), dpi=150)
     plt.show()
@@ -46,7 +47,7 @@ def plot_feature_importance(model, feature_names):
     importances = model.feature_importances_
     indices     = np.argsort(importances)[::-1]
 
-    plt.figure(figsize=(8, 5))
+    plt.figure(figsize=(10, 5))
     plt.bar(range(len(importances)), importances[indices])
     plt.xticks(range(len(importances)), [feature_names[i] for i in indices], rotation=45, ha="right")
     plt.title("Feature Importance (LightGBM)")
@@ -63,11 +64,13 @@ def evaluate():
 
     model         = checkpoint["model"]
     feature_names = checkpoint["feature_names"]
+    threshold     = checkpoint.get("threshold", 0.5)
 
     _, X_test, _, y_test, _ = load_and_preprocess()
 
-    plot_roc_curve(model, X_test, y_test)
-    plot_confusion_matrix(model, X_test, y_test)
+    print(f"Используемый порог: {threshold}")
+    plot_roc_curve(model, X_test, y_test, threshold)
+    plot_confusion_matrix(model, X_test, y_test, threshold)
     plot_feature_importance(model, feature_names)
 
     print(f"\nГрафики сохранены в ./{config.RESULTS_DIR}/")
